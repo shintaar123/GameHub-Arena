@@ -1,0 +1,349 @@
+syntax = "proto3";
+
+package gamehub;
+
+// ═══════════════════════════════════════════
+//  MESSAGES — Auth & Player
+// ═══════════════════════════════════════════
+
+message RegisterRequest {
+  string username = 1;
+  string password = 2;
+  string rank     = 3;
+}
+
+message RegisterResponse {
+  bool   success   = 1;
+  string player_id = 2;
+  string message   = 3;
+}
+
+message LoginRequest {
+  string username = 1;
+  string password = 2;
+}
+
+message LoginResponse {
+  bool   success   = 1;
+  string player_id = 2;
+  string token     = 3;
+  string message   = 4;
+}
+
+message GetProfileRequest {
+  string player_id = 1;
+}
+
+message PlayerProfile {
+  string player_id   = 1;
+  string username    = 2;
+  string rank        = 3;
+  int32  total_wins  = 4;
+  int32  total_games = 5;
+  bool   is_online   = 6;
+  int32  total_kills = 7;
+  string avatar      = 8;
+}
+
+message LeaderboardRequest {
+  int32 top_n = 1;
+}
+
+message UpdateAvatarRequest {
+  string player_id = 1;
+  string avatar    = 2;
+}
+
+message UpdateAvatarResponse {
+  bool   success = 1;
+  string message = 2;
+}
+
+message LeaderboardEntry {
+  int32  rank        = 1;
+  string username    = 2;
+  string player_rank = 3;
+  int32  total_wins  = 4;
+  int32  total_games = 5;
+  float  win_rate    = 6;
+}
+
+message LeaderboardResponse {
+  repeated LeaderboardEntry entries = 1;
+}
+
+// ═══════════════════════════════════════════
+//  MESSAGES — Lobby
+// ═══════════════════════════════════════════
+
+message CreateLobbyRequest {
+  string player_id   = 1;
+  string lobby_name  = 2;
+  int32  max_players = 3;
+  string mode        = 4;  // SOLO atau TEAM
+}
+
+message CreateLobbyResponse {
+  bool   success  = 1;
+  string lobby_id = 2;
+  string message  = 3;
+}
+
+message JoinLobbyRequest {
+  string player_id = 1;
+  string lobby_id  = 2;
+}
+
+message JoinLobbyResponse {
+  bool   success = 1;
+  string message = 2;
+}
+
+message ListLobbiesRequest {}
+
+message LobbyInfo {
+  string lobby_id     = 1;
+  string lobby_name   = 2;
+  string host_name    = 3;
+  int32  player_count = 4;
+  int32  max_players  = 5;
+  string status       = 6;
+  string mode         = 7;  // SOLO atau TEAM
+}
+
+message ListLobbiesResponse {
+  repeated LobbyInfo lobbies = 1;
+}
+
+message WatchLobbyRequest {
+  string lobby_id = 1;
+}
+
+message LobbyEvent {
+  string event_type   = 1;
+  string player_name  = 2;
+  int32  player_count = 3;
+  string message      = 4;
+}
+
+// ═══════════════════════════════════════════
+//  MESSAGES — Game & Combat
+// ═══════════════════════════════════════════
+
+message StartGameRequest {
+  string lobby_id       = 1;
+  string player_id      = 2;
+  bool   use_bots       = 3;
+  string bot_difficulty = 4;
+}
+
+message StartGameResponse {
+  bool   success = 1;
+  string game_id = 2;
+  string message = 3;
+}
+
+message ScoreboardRequest {
+  string game_id = 1;
+}
+
+message ScoreEntry {
+  string player_id  = 1;
+  string username   = 2;
+  int32  score      = 3;
+  int32  kills      = 4;
+  string status     = 5;   // ALIVE, ELIMINATED
+  int32  hp         = 6;
+  int32  max_hp     = 7;
+  string rank       = 8;
+  string team       = 9;   // TEAM_A, TEAM_B, atau SOLO
+  string equipment  = 10;  // item yang sedang dipakai
+}
+
+message ScoreboardUpdate {
+  string game_id             = 1;
+  repeated ScoreEntry scores = 2;
+  int32  time_elapsed        = 3;
+  string game_status         = 4;
+  string winner_team         = 5;  // untuk team mode
+  repeated PowerUpInfo active_powerups = 6;
+}
+
+// Power-up
+message PowerUpInfo {
+  string powerup_id   = 1;
+  string type         = 2;  // HEAL, ATTACK_BOOST, SHIELD, SPEED
+  string description  = 3;
+  bool   available    = 4;
+}
+
+message ClaimPowerUpRequest {
+  string game_id    = 1;
+  string player_id  = 2;
+  string powerup_id = 3;
+}
+
+message ClaimPowerUpResponse {
+  bool   success = 1;
+  string message = 2;
+  int32  effect  = 3;
+}
+
+// Skill
+message UseSkillRequest {
+  string game_id    = 1;
+  string player_id  = 2;
+  string target_id  = 3;  // player yang diserang (opsional)
+  string skill_type = 4;  // ATTACK, DEFEND, SPECIAL
+}
+
+message UseSkillResponse {
+  bool   success = 1;
+  string message = 2;
+  int32  damage  = 3;
+  int32  heal    = 4;
+}
+
+// Item/Equipment
+message EquipItemRequest {
+  string game_id   = 1;
+  string player_id = 2;
+  string item_type = 3;  // SWORD, SHIELD, POTION
+}
+
+message EquipItemResponse {
+  bool   success    = 1;
+  string message    = 2;
+  string item_equipped = 3;
+}
+
+// Reconnect
+message ReconnectRequest {
+  string player_id = 1;
+  string game_id   = 2;
+}
+
+message ReconnectResponse {
+  bool   success = 1;
+  string message = 2;
+  string game_id = 3;
+}
+
+// Forfeit
+message ForfeitRequest {
+  string game_id   = 1;
+  string player_id = 2;
+}
+
+message ForfeitResponse {
+  bool   success = 1;
+  string message = 2;
+}
+
+// Spectator
+message SpectateRequest {
+  string game_id = 1;
+}
+
+// Chat
+message ChatMessage {
+  string player_id = 1;
+  string username  = 2;
+  string content   = 3;
+  string timestamp = 4;
+  string game_id   = 5;
+}
+
+// Game Log
+message GameLogEntry {
+  string game_id   = 1;
+  string player_id = 2;
+  string action    = 3;
+  string detail    = 4;
+  string timestamp = 5;
+}
+
+message UploadLogResponse {
+  bool   success       = 1;
+  int32  entries_saved = 2;
+  string message       = 3;
+}
+
+// ═══════════════════════════════════════════
+//  MESSAGES — Admin
+// ═══════════════════════════════════════════
+
+message ServerStatsRequest {}
+
+message ServerStatsResponse {
+  int32  total_players  = 1;
+  int32  online_players = 2;
+  int32  active_games   = 3;
+  int32  total_games    = 4;
+  int32  total_lobbies  = 5;
+}
+
+message WatchAllGamesRequest {}
+
+message GameSummary {
+  string game_id      = 1;
+  string lobby_name   = 2;
+  int32  player_count = 3;
+  string status       = 4;
+  int32  time_elapsed = 5;
+  string mode         = 6;
+}
+
+message AllGamesUpdate {
+  repeated GameSummary games   = 1;
+  int32                timestamp = 2;
+}
+
+message KickPlayerRequest {
+  string admin_token = 1;
+  string player_id   = 2;
+  string reason      = 3;
+}
+
+message KickPlayerResponse {
+  bool   success = 1;
+  string message = 2;
+}
+
+// ═══════════════════════════════════════════
+//  SERVICES
+// ═══════════════════════════════════════════
+
+service AuthService {
+  rpc RegisterPlayer (RegisterRequest)    returns (RegisterResponse);
+  rpc LoginPlayer    (LoginRequest)       returns (LoginResponse);
+  rpc GetProfile     (GetProfileRequest)  returns (PlayerProfile);
+  rpc GetLeaderboard (LeaderboardRequest) returns (LeaderboardResponse);
+  rpc UpdateAvatar   (UpdateAvatarRequest) returns (UpdateAvatarResponse);
+}
+
+service LobbyService {
+  rpc CreateLobby  (CreateLobbyRequest)  returns (CreateLobbyResponse);
+  rpc JoinLobby    (JoinLobbyRequest)    returns (JoinLobbyResponse);
+  rpc ListLobbies  (ListLobbiesRequest)  returns (ListLobbiesResponse);
+  rpc WatchLobby   (WatchLobbyRequest)   returns (stream LobbyEvent);
+}
+
+service GameService {
+  rpc StartGame        (StartGameRequest)    returns (StartGameResponse);
+  rpc StreamScoreboard (ScoreboardRequest)  returns (stream ScoreboardUpdate);
+  rpc InGameChat       (stream ChatMessage) returns (stream ChatMessage);
+  rpc UploadGameLog    (stream GameLogEntry) returns (UploadLogResponse);
+  rpc ClaimPowerUp     (ClaimPowerUpRequest) returns (ClaimPowerUpResponse);
+  rpc UseSkill         (UseSkillRequest)     returns (UseSkillResponse);
+  rpc EquipItem        (EquipItemRequest)    returns (EquipItemResponse);
+  rpc Reconnect        (ReconnectRequest)    returns (ReconnectResponse);
+  rpc Forfeit          (ForfeitRequest)      returns (ForfeitResponse);
+  rpc SpectateGame     (SpectateRequest)     returns (stream ScoreboardUpdate);
+}
+
+service AdminService {
+  rpc GetServerStats  (ServerStatsRequest)   returns (ServerStatsResponse);
+  rpc WatchAllGames   (WatchAllGamesRequest) returns (stream AllGamesUpdate);
+  rpc KickPlayer      (KickPlayerRequest)    returns (KickPlayerResponse);
+}

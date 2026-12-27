@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8">
+  <title>GameHub Arena</title>
+  <!-- SEO & Viewport Best Practices -->
+  <meta name="description" content="A cute, real-time multiplayer arena battle using gRPC and WebSockets.">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <!-- Cute Game Fonts -->
+  <link
+    href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Fredoka+One&family=Baloo+2:wght@500;700&display=swap"
+    rel="stylesheet">
+
+  <link rel="stylesheet" href="style.css">
+  <!-- Load Socket.io via unpkg / local -->
+  <script src="/socket.io/socket.io.js"></script>
+</head>
+
+<body>
+
+  <!-- Server Initiated Alert Toast Container -->
+  <div id="server-alert-container"></div>
+
+  <main class="app-container">
+
+    <!-- PAGE: MAIN SPLASH -->
+    <section id="page-main" class="page active main-splash">
+      <!-- Animated background layer (Ken Burns effect) -->
+      <div class="splash-bg-layer"></div>
+
+      <!-- Floating clouds -->
+      <div class="float-cloud cloud-1">☁</div>
+      <div class="float-cloud cloud-2">☁</div>
+      <div class="float-cloud cloud-3">☁</div>
+
+      <!-- Sparkle particles -->
+      <div class="sparkle s1">✦</div>
+      <div class="sparkle s2">✧</div>
+      <div class="sparkle s3">✦</div>
+      <div class="sparkle s4">✧</div>
+      <div class="sparkle s5">⭐</div>
+      <div class="sparkle s6">✦</div>
+
+      <!-- Content on top -->
+      <div class="splash-content">
+        <div class="logo-container">
+          <img src="logo.webp" alt="Wonder Arena" class="game-logo-img">
+        </div>
+        <button id="btn-start-splash" class="game-btn btn-play bounce-anim">▶ START GAME</button>
+      </div>
+    </section>
+
+    <!-- PAGE: LOGIN -->
+    <section id="page-login" class="page">
+      <div class="game-panel centered-panel" style="max-width: 400px; width: 90%; height: auto; padding: 40px;">
+        <h1 class="panel-title">HERO LOGIN</h1>
+        <p class="subtitle">Join the magical adventure!</p>
+
+        <div class="form-group">
+          <label for="username">Hero Name</label>
+          <input type="text" id="username" placeholder="Enter name..." autocomplete="off" class="input-cute">
+        </div>
+        <div class="form-group">
+          <label for="password">Secret Password</label>
+          <input type="password" id="password" placeholder="****" class="input-cute">
+        </div>
+        <div class="actions">
+          <button id="btn-login" class="game-btn btn-primary bounce-anim">PLAY</button>
+          <button id="btn-register" class="game-btn btn-secondary bounce-anim">REGISTER</button>
+        </div>
+        <div id="login-error" class="error-text"></div>
+
+        <!-- Hidden Admin Access -->
+        <a href="#" id="link-admin-login" class="admin-link">System Admin</a>
+      </div>
+    </section>
+
+    <!-- PAGE: LOBBY LIST -->
+    <section id="page-lobbies" class="page">
+      <div class="game-panel lobby-panel-wrapper">
+        <div class="panel-header">
+          <h2 class="panel-title">ADVENTURE LOBBY</h2>
+          <div class="top-nav">
+            <button id="btn-nav-profile" class="game-btn btn-small btn-secondary">👤 PROFILE</button>
+            <button id="btn-nav-leaderboard" class="game-btn btn-small btn-warning">🏆 RANK</button>
+            <button id="btn-logout" class="game-btn btn-small btn-danger">🚪 LOGOUT</button>
+          </div>
+        </div>
+
+        <!-- New Create Lobby UI -->
+        <div class="lobby-controls">
+          <div class="controls-row">
+            <input type="text" id="new-arena-name" placeholder="New Arena Name..." autocomplete="off"
+              class="input-cute">
+            <select id="new-arena-mode" class="input-cute" style="width:120px; flex-shrink:0;">
+              <option value="SOLO">SOLO</option>
+              <option value="TEAM">TEAM</option>
+            </select>
+          </div>
+          <div class="controls-row-bottom">
+            <div class="max-players-wrap">
+              Max Players: <input type="number" id="new-arena-max" value="10" min="2" max="50"
+                class="input-cute input-small">
+            </div>
+            <div style="display:flex; gap:8px;">
+              <button id="btn-create-lobby" class="game-btn btn-primary btn-small">+ Create Arena</button>
+              <button id="btn-refresh-lobbies" class="game-btn btn-secondary btn-small">↻ Refresh</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="lobby-list scrollable-cute" id="lobby-list">
+          <!-- Injeksi JS -->
+          <div class="loading-text dim">Searching for islands...</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAGE: PROFILE -->
+    <section id="page-profile" class="page">
+      <div class="game-panel profile-panel">
+        <!-- Hero Card Header -->
+        <div class="profile-hero-header">
+          <div class="hero-avatar-ring">
+            <div class="hero-avatar">⚔️</div>
+          </div>
+          <div class="profile-hero-info">
+            <h1 class="profile-hero-name" id="profile-display-name">Hero Name</h1>
+            <div class="profile-tier-badge" id="profile-tier-badge">🌟 ADVENTURER</div>
+          </div>
+          <button class="game-btn btn-danger btn-small profile-close-btn" onclick="showPage('lobbies')">✕ CLOSE</button>
+        </div>
+
+        <!-- Stats Grid -->
+        <div class="profile-stats-grid">
+          <div class="stat-card stat-card-win">
+            <div class="stat-icon">🏆</div>
+            <div class="stat-value" id="profile-wins">0</div>
+            <div class="stat-label">Victories</div>
+          </div>
+          <div class="stat-card stat-card-total">
+            <div class="stat-icon">⚔️</div>
+            <div class="stat-value" id="profile-matches">0</div>
+            <div class="stat-label">Battles</div>
+          </div>
+          <div class="stat-card stat-card-wr">
+            <div class="stat-icon">📈</div>
+            <div class="stat-value" id="profile-winrate">0%</div>
+            <div class="stat-label">Win Rate</div>
+          </div>
+          <div class="stat-card stat-card-kill">
+            <div class="stat-icon">🗡️</div>
+            <div class="stat-value" id="profile-kills">0</div>
+            <div class="stat-label">KOs</div>
+          </div>
+        </div>
+
+        <!-- Details -->
+        <div id="profile-container" class="profile-content inner-panel"></div>
+
+        <!-- Avatar Builder -->
+        <div class="avatar-builder" id="avatar-builder-panel">
+          <div class="ab-preview">
+            <img id="ab-preview-img"
+              src="https://api.dicebear.com/9.x/adventurer/svg?seed=Hero&skinColor=f2d3b1&mouth=variant04&eyes=variant12&hair=short07&hairColor=a55728&featuresProbability=30&features=blush&backgroundColor=transparent"
+              alt="Avatar" />
+          </div>
+          <div class="ab-controls">
+            <div class="ab-tabs">
+              <button class="ab-tab active" id="tab-btn-skin" onclick="switchAbTab('skin')">Skin</button>
+              <button class="ab-tab" id="tab-btn-face" onclick="switchAbTab('face')">Face</button>
+              <button class="ab-tab" id="tab-btn-hair" onclick="switchAbTab('hair')">Hair</button>
+              <button class="ab-tab" id="tab-btn-clothes" onclick="switchAbTab('clothes')">Acc</button>
+              <button class="ab-tab" id="tab-btn-upload" onclick="switchAbTab('upload')"
+                style="color:var(--btn-warning);">Upload</button>
+            </div>
+
+            <!-- SKIN -->
+            <div class="ab-tab-content active" id="ab-tab-skin">
+              <h4 class="sub-title" style="margin-bottom:8px;">Skin Tone</h4>
+              <div class="ab-grid">
+                <div class="ab-color" title="Pale" style="background:#f2d3b1" onclick="setAb('skinColor', 'f2d3b1')">
+                </div>
+                <div class="ab-color" title="Light" style="background:#ecad80" onclick="setAb('skinColor', 'ecad80')">
+                </div>
+                <div class="ab-color" title="Tan" style="background:#d08b5b" onclick="setAb('skinColor', 'd08b5b')">
+                </div>
+                <div class="ab-color" title="Brown" style="background:#9e5622" onclick="setAb('skinColor', '9e5622')">
+                </div>
+                <div class="ab-color" title="Dark" style="background:#763900" onclick="setAb('skinColor', '763900')">
+                </div>
+              </div>
+            </div>
+
+            <!-- FACE — fully visual grids -->
+            <div class="ab-tab-content" id="ab-tab-face">
+              <h4 class="sub-title" style="margin-bottom:6px;">Mouth</h4>
+              <div class="ab-grid scrollable-cute" id="ab-mouth-grid"
+                style="grid-template-columns: repeat(auto-fill, minmax(48px,1fr)); gap: 6px; max-height:180px; overflow-y:auto; padding-right:5px;">
+                <!-- Populated by JS -->
+              </div>
+              <h4 class="sub-title" style="margin-top:12px; margin-bottom:6px;">Eyes</h4>
+              <div class="ab-grid scrollable-cute" id="ab-eyes-grid"
+                style="grid-template-columns: repeat(auto-fill, minmax(48px,1fr)); gap: 6px; max-height:180px; overflow-y:auto; padding-right:5px;">
+                <!-- Populated by JS -->
+              </div>
+            </div>
+
+            <!-- HAIR -->
+            <div class="ab-tab-content" id="ab-tab-hair">
+              <div style="margin-bottom:10px;">
+                <label class="sub-title" style="font-size:0.9rem;">Color</label>
+                <div class="ab-grid" style="gap:5px; margin-top:5px;">
+                  <div class="ab-color" style="background:#0e0e0e; width:30px; height:30px;"
+                    onclick="setAb('hairColor','0e0e0e')"></div>
+                  <div class="ab-color" style="background:#562306; width:30px; height:30px;"
+                    onclick="setAb('hairColor','562306')"></div>
+                  <div class="ab-color" style="background:#a55728; width:30px; height:30px;"
+                    onclick="setAb('hairColor','a55728')"></div>
+                  <div class="ab-color" style="background:#e5d7a3; width:30px; height:30px;"
+                    onclick="setAb('hairColor','e5d7a3')"></div>
+                  <div class="ab-color" style="background:#afafaf; width:30px; height:30px;"
+                    onclick="setAb('hairColor','afafaf')"></div>
+                  <div class="ab-color" style="background:#dba3be; width:30px; height:30px;"
+                    onclick="setAb('hairColor','dba3be')"></div>
+                  <div class="ab-color" style="background:#85c2c6; width:30px; height:30px;"
+                    onclick="setAb('hairColor','85c2c6')"></div>
+                </div>
+              </div>
+              <h4 class="sub-title" style="margin-bottom:6px;">Short Hair</h4>
+              <div class="ab-grid scrollable-cute" id="ab-hair-short-grid"
+                style="grid-template-columns: repeat(auto-fill, minmax(48px,1fr)); gap: 6px; max-height:180px; overflow-y:auto; padding-right:5px;">
+              </div>
+              <h4 class="sub-title" style="margin-top:12px; margin-bottom:6px;">Long Hair</h4>
+              <div class="ab-grid scrollable-cute" id="ab-hair-long-grid"
+                style="grid-template-columns: repeat(auto-fill, minmax(48px,1fr)); gap: 6px; max-height:180px; overflow-y:auto; padding-right:5px;">
+              </div>
+            </div>
+
+
+            <!-- ACCESSORIES (glasses — supported by adventurer) -->
+            <div class="ab-tab-content" id="ab-tab-clothes">
+              <h4 class="sub-title" style="margin-bottom:8px;">Glasses / Accessories</h4>
+              <div class="ab-grid">
+                <button class="ab-btn" onclick="setAb('accessories', 'variant01')">Style 1 👓</button>
+                <button class="ab-btn" onclick="setAb('accessories', 'variant02')">Style 2</button>
+                <button class="ab-btn" onclick="setAb('accessories', 'variant03')">Round 🥸</button>
+                <button class="ab-btn" onclick="setAb('accessories', 'variant04')">Shades 😎</button>
+                <button class="ab-btn" onclick="setAb('accessories', 'variant05')">Style 5</button>
+                <button class="ab-btn" onclick="setAb('accessories', '')" style="background:#555;">None ✕</button>
+              </div>
+            </div>
+
+            <!-- UPLOAD -->
+            <div class="ab-tab-content" id="ab-tab-upload">
+              <h4 class="sub-title" style="margin-bottom:8px;">Upload Photo (Max 2MB)</h4>
+              <p class="dim" style="font-size:0.9rem; margin-bottom:10px;">Pilih foto/karakter favoritmu dari komputer!
+              </p>
+              <label for="avatar-upload-input" class="ab-btn"
+                style="display:block; text-align:center; margin-bottom:10px; cursor:pointer;">Choose File</label>
+              <input type="file" id="avatar-upload-input" accept="image/*" style="display:none;"
+                onchange="handleAvatarUpload()">
+            </div>
+
+            <button class="game-btn btn-primary btn-block" style="margin-top:20px;" onclick="saveCustomAvatar()">Save My
+              Hero</button>
+          </div>
+        </div>
+
+        <!-- Logout from profile too -->
+        <button id="btn-logout-profile" class="game-btn btn-danger btn-block" style="margin-top:15px;">🚪
+          LOGOUT</button>
+      </div>
+    </section>
+
+    <!-- PAGE: LEADERBOARD -->
+    <section id="page-leaderboard" class="page">
+      <div class="game-panel centered-panel popup-panel-large">
+        <div class="panel-header">
+          <h2 class="panel-title">HALL OF FAME</h2>
+          <button class="game-btn btn-danger btn-small" onclick="showPage('lobbies')">X</button>
+        </div>
+        <div class="scrollable-cute list-wrapper">
+          <table class="cute-table">
+            <thead>
+              <tr>
+                <th>Rank</th>
+                <th>Hero</th>
+                <th>Tier</th>
+                <th>Wins</th>
+                <th>Matches</th>
+                <th>Win%</th>
+              </tr>
+            </thead>
+            <tbody id="leaderboard-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAGE: ADMIN -->
+    <section id="page-admin" class="page">
+      <div class="game-panel centered-panel admin-wrapper">
+        <div class="panel-header">
+          <h2 class="panel-title text-danger">🛡️ ADMIN DASHBOARD</h2>
+          <div style="display:flex; gap:8px;">
+            <button class="game-btn btn-secondary btn-small" onclick="closeAdmin()">🚪 EXIT TO LOBBY</button>
+            <button class="game-btn btn-danger btn-small" onclick="logoutFromAdmin()">⏹ LOGOUT</button>
+          </div>
+        </div>
+        <div class="admin-content">
+          <div class="admin-sidebar inner-panel">
+            <h3 class="inner-title">Server Stats</h3>
+            <ul id="admin-stats" class="stats-list">
+              <li class="dim">Loading...</li>
+            </ul>
+            <hr class="cute-hr">
+            <h3 class="inner-title">Kick Player</h3>
+            <input type="password" id="admin-secret-token" placeholder="Admin Token" class="input-cute">
+            <input type="text" id="kick-player-id" placeholder="Player ID..." class="input-cute">
+            <input type="text" id="kick-reason" placeholder="Reason..." class="input-cute">
+            <button id="btn-admin-kick" class="game-btn btn-danger btn-block">KICK</button>
+          </div>
+          <div class="admin-main inner-panel scrollable-cute">
+            <h3 class="inner-title">Active Games Monitoring</h3>
+            <table class="cute-table">
+              <thead>
+                <tr>
+                  <th>Lobby & ID</th>
+                  <th>Status</th>
+                  <th>Players</th>
+                  <th>Age (s)</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="admin-games-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAGE: BATTLE ARENA (In-Game Dashboard) -->
+    <section id="page-battle" class="page battle-layout">
+      <!-- Header Bar / Status Indikator -->
+      <header class="battle-header game-panel">
+        <div class="status-indicator">
+          <div class="badge-wrap"><span id="ui-game-status" class="cute-badge badge-waiting">WAITING</span></div>
+          <span class="timer">Time: <span id="ui-time">0</span>s</span>
+        </div>
+        <div class="battle-title">
+          <h2 id="ui-lobby-name">Lobby Name</h2>
+          <p class="mode">BATTLE ARENA</p>
+        </div>
+        <div class="player-info">
+          <span class="hero-label">Hero:</span> <b id="my-player-name" class="highlight-text">Player</b><br />
+          <button id="btn-leave-arena" class="game-btn btn-danger btn-small leave-btn">LEAVE ARENA</button>
+        </div>
+      </header>
+
+      <div class="battle-grid">
+
+        <!-- Left: Activity Log -->
+        <aside class="activity-log-pane game-panel">
+          <h3 class="pane-title">ADVENTURE LOG</h3>
+          <div class="log-container scrollable-cute" id="activity-log">
+            <!-- Logs go here -->
+          </div>
+          <div class="chat-input-bar">
+            <input type="text" id="chat-input" placeholder="Say hello..." autocomplete="off"
+              class="input-cute inner-flex">
+            <button id="btn-send-chat" class="game-btn btn-secondary btn-small">Send</button>
+          </div>
+        </aside>
+
+        <!-- Center: Scoreboard / HP Bars -->
+        <main class="combat-pane game-panel">
+          <!-- Animated arena background -->
+          <div class="arena-bg-layer">
+            <div class="arena-cloud ac1">☁</div>
+            <div class="arena-cloud ac2">☁</div>
+            <div class="arena-sparkle as1">✦</div>
+            <div class="arena-sparkle as2">⭐</div>
+            <div class="arena-sparkle as3">✦</div>
+            <div class="arena-energy"></div>
+          </div>
+          <div class="combat-inner scrollable-cute">
+            <h3 class="pane-title">HEROES IN BATTLE</h3>
+            <div class="warriors-list" id="warriors-list">
+              <!-- Warrior Cards Injected Here -->
+            </div>
+
+            <!-- Pemenang Overlay (akan muncul kalau game finished) -->
+            <div id="winner-overlay" class="winner-overlay hidden">
+              <div class="winner-box">
+                <h1 class="victory-text bounce-anim">VICTORY!</h1>
+                <h2 id="winner-name" class="winner-name-text">Winner Name</h2>
+                <div id="winner-scoreboard" class="winner-scores scrollable-cute">
+                  <!-- Table injected via JS -->
+                </div>
+                <button id="btn-winner-leave" class="game-btn btn-primary bounce-anim">BACK TO LOBBY</button>
+              </div>
+            </div>
+          </div>
+        </main>
+
+        <!-- Right: Command & Control Bridge -->
+        <aside class="controls-pane game-panel">
+          <h3 class="pane-title">COMMANDS</h3>
+
+          <div id="lobby-wait-controls" class="control-section">
+            <div class="inner-panel">
+              <p id="lobby-host-status" class="dim">Waiting for Host...</p>
+              <div id="host-options" class="hidden host-chk">
+                <label class="custom-checkbox">
+                  <input type="checkbox" id="chk-use-bots" checked>
+                  <span class="checkmark"></span>
+                  Fill AI Bots
+                </label>
+                <div style="margin-top:8px; display:flex; align-items:center; gap:8px;">
+                  <label style="color:#aaa; font-size:13px;">Bot Level:</label>
+                  <select id="sel-bot-difficulty"
+                    style="background:#1a1a2e; color:#e0e0e0; border:1px solid #444; border-radius:6px; padding:3px 8px; font-size:13px;">
+                    <option value="EASY" selected>🟢 Easy</option>
+                    <option value="NORMAL">🟡 Normal</option>
+                    <option value="HARD">🔴 Hard</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+            <button id="btn-start-game" class="game-btn btn-primary btn-block" style="margin-top:15px;">⚔️ START
+              GAME</button>
+          </div>
+
+          <div id="ingame-controls" class="control-section hidden">
+            <div class="inner-panel">
+              <h4 class="sub-title">Use Ability</h4>
+              <select id="skill-type" class="input-cute btn-block" style="margin-bottom:10px;">
+                <option value="ATTACK">Basic Attack 🗡️</option>
+                <option value="SPECIAL">Special Magic 🔮</option>
+                <option value="DEFEND">Defend 🛡️</option>
+              </select>
+
+              <select id="target-player" class="input-cute btn-block" style="margin-bottom:15px;">
+                <option value="">-- Target (Optional) --</option>
+              </select>
+
+              <button id="btn-cast-skill" class="game-btn btn-danger btn-block">⚡ CAST ABILITY</button>
+            </div>
+
+            <!-- Host-only mid-game additions -->
+            <div id="host-ingame-options" class="inner-panel hidden" style="margin-top:12px;">
+              <h4 class="sub-title">🤖 Host Controls</h4>
+              <label class="custom-checkbox" style="margin-bottom:10px;">
+                <input type="checkbox" id="chk-use-bots-ingame" checked>
+                <span class="checkmark"></span>
+                Fill AI Bots (next round)
+              </label>
+              <div style="margin-bottom:10px; display:flex; align-items:center; gap:8px;">
+                <label style="color:#aaa; font-size:13px;">Bot Level:</label>
+                <select id="sel-bot-difficulty-ingame"
+                  style="background:#1a1a2e; color:#e0e0e0; border:1px solid #444; border-radius:6px; padding:3px 8px; font-size:13px;">
+                  <option value="EASY" selected>🟢 Easy</option>
+                  <option value="NORMAL">🟡 Normal</option>
+                  <option value="HARD">🔴 Hard</option>
+                </select>
+              </div>
+              <button id="btn-add-bot" class="game-btn btn-secondary btn-block" style="margin-top:8px;">
+                🤖 Add Bot Now
+              </button>
+            </div>
+
+            <div class="inner-panel" style="margin-top: 15px;">
+              <h4 class="sub-title">Equip Item</h4>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <button class="game-btn btn-secondary btn-small" onclick="equipItem('SWORD')">⚔️ SWORD</button>
+                <button class="game-btn btn-secondary btn-small" onclick="equipItem('SHIELD')">🛡️ SHIELD</button>
+                <button class="game-btn btn-secondary btn-small" onclick="equipItem('POTION')">🧪 POTION</button>
+              </div>
+            </div>
+
+            <div class="inner-panel" style="margin-top: 15px;">
+              <h4 class="sub-title">⚡ Treasures / Power-ups</h4>
+              <div id="powerup-list" class="powerup-list">
+                <!-- Injeksi aktif powerups -->
+                <p class="dim text-center">No powerups active</p>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+      </div>
+    </section>
+
+  </main>
+
+  <script src="app.js?v=3"></script>
+</body>
+
+</html>
